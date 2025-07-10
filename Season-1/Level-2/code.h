@@ -72,7 +72,9 @@ int create_user_account(bool isAdmin, const char *username) {
 bool update_setting(int user_id, const char *index, const char *value) {
     if (user_id < 0 || user_id >= MAX_USERS)
         return false;
-
+    if (*index == -7)
+        printf("test\n");
+        return false;
     char *endptr;
     long i, v;
     i = strtol(index, &endptr, 10);
