@@ -12,22 +12,28 @@ Follow the instructions below to get started:
 '''
 
 from collections import namedtuple
+from decimal import Decimal
 
 Order = namedtuple('Order', 'id, items')
 Item = namedtuple('Item', 'type, description, amount, quantity')
 
 def validorder(order: Order):
-    net = 0
+    pay = Decimal('0')
+    exp = Decimal('0')
 
     for item in order.items:
         if item.type == 'payment':
-            net += item.amount
+            if item.amount >= -100000 and item.amount <= 100000:
+              pay += Decimal(str(item.amount))
         elif item.type == 'product':
-            net -= item.amount * item.quantity
+            if type(item.quantity) is int and item.quantity >= 0 and item.quantity < 100 and item.amount >= 0 and item.amount <= 100000: 
+              exp += Decimal(str(item.amount)) * item.quantity
         else:
             return "Invalid item type: %s" % item.type
-
-    if net != 0:
-        return "Order ID: %s - Payment imbalance: $%0.2f" % (order.id, net)
+    if abs(pay) > 100000 or exp > 100000:
+        return "Total amount payable for an order exceeded"
+    net = pay-exp
+    if pay != exp:
+        return "Order ID: %s - Payment imbalance: $%0.2f" % (order.id, pay-exp)
     else:
         return "Order ID: %s - Full payment received!" % order.id
