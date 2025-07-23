@@ -10,7 +10,7 @@ the tests.py again to recreate it.
 '''
 
 import sqlite3
-import os
+import os, re
 from flask import Flask, request
 
 ### Unrelated to the exercise -- Starts here -- Please ignore
@@ -123,6 +123,9 @@ class DB_CRUD_ops(object):
     # Example: get_stock_price('MSFT') will result into executing
     # SELECT price FROM stocks WHERE symbol = 'MSFT'
     def get_stock_price(self, stock_symbol):
+        # Check for sql injection
+        if is_potential_sql_injection(stock_symbol):
+          stock_symbol = extract_first_capital_sequence(stock_symbol)
         # building database from scratch as it is more suitable for the purpose of the lab
         db = Create()
         con = Connect()
@@ -247,3 +250,22 @@ class DB_CRUD_ops(object):
 
         finally:
             db_con.close()
+
+def is_potential_sql_injection(input_str):
+    pattern = re.compile(r"""
+        (')                                |  # single quote
+        (--+)                              |  # SQL comment
+        (\bOR\b\s+\d+=\d+)                 |  # OR condition
+        (\bAND\b\s+\d+=\d+)                |  # AND condition
+        (\bUNION\b\s+SELECT\b)             |  # UNION SELECT
+        (\bDROP\b|\bINSERT\b|\bDELETE\b|\bUPDATE\b) |  # SQL keywords
+        (;|\#)                              # statement separator or comment
+    """, re.IGNORECASE | re.VERBOSE)
+
+    return bool(pattern.search(input_str))
+
+def extract_first_capital_sequence(input_str):
+    match = re.search(r'[A-Z]+', input_str)
+    if match:
+        return match.group(0)
+    return None
